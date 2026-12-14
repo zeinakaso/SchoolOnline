@@ -14,21 +14,35 @@ public class Student {
     private String name;
     private String email;
     private double gpa;
+    private int age;
     
     // Constructor with required fields
-    public Student(String studentId, String name, String email) {
+    public Student(String studentId, String name, String email, int age) {
         this.studentId = studentId;
         this.name = name;
         this.email = email;
         this.gpa = 0.0;
+        setAge(age); 
     }
     
     // Constructor with all fields
-    public Student(String studentId, String name, String email, double gpa) {
+    public Student(String studentId, String name, String email, double gpa, int age) {
         this.studentId = studentId;
         this.name = name;
         this.email = email;
-        this.gpa = gpa;
+        setGpa(gpa); 
+        setAge(age); 
+    }
+
+
+   
+    public Student(String studentId, String name, String email) {
+        this(studentId, name, email, 18); // يستدعي الجديد ويعطيه عمر افتراضي 18
+    }
+
+    
+    public Student(String studentId, String name, String email, double gpa) {
+        this(studentId, name, email, gpa, 18); // يستدعي الجديد ويعطيه عمر افتراضي 18
     }
     
     // Getters and Setters
@@ -67,16 +81,33 @@ public class Student {
             throw new IllegalArgumentException("GPA must be between 0.0 and 4.0");
         }
     }
-    
+    public int getAge() {
+        return age;
+    }
+
+    public void setAge(int age) {
+        if (age >= 16 && age <= 100) {
+            this.age = age;
+        } else {
+            throw new IllegalArgumentException("Age must be between 16 and 100");
+        }
+    }
+
+
+
+
     // Validate email format
     public boolean isValidEmail() {
-        return email != null && email.contains("@") && email.contains(".");
+        return email != null 
+                && email.contains("@") 
+                && email.contains(".") 
+                && email.endsWith("@school.edu");
     }
     
     @Override
     public String toString() {
-        return String.format("Student{id='%s', name='%s', email='%s', gpa=%.2f}", 
-                studentId, name, email, gpa);
+        return String.format("Student{id='%s', name='%s', email='%s', gpa=%.2f, age=%d}", 
+                studentId, name, email, gpa, age);
     }
     
     @Override
