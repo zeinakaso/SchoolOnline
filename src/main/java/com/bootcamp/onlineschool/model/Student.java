@@ -1,79 +1,62 @@
 package com.bootcamp.onlineschool.model;
 
-import java.util.Objects;
+import java.util.ArrayList;
+import java.util.Collections;
+import java.util.List;
+import java.util.Map;
 
 /**
  * Student class demonstrating:
+ * - Inheritance from User
  * - Encapsulation (private fields, public getters/setters)
  * - Constructor overloading
  * - toString() method
- * - equals() and hashCode() methods
  */
-public class Student {
-    private String studentId;
-    private String name;
-    private String email;
+public class Student extends User {
     private double gpa;
     private int age;
-    
+    private List<Course> enrolledCourses = new ArrayList<>();
+
     // Constructor with required fields
     public Student(String studentId, String name, String email, int age) {
-        this.studentId = studentId;
-        this.name = name;
-        this.email = email;
+        super(studentId, name, email);
         this.gpa = 0.0;
-        setAge(age); 
+        setAge(age);
     }
-    
+
     // Constructor with all fields
     public Student(String studentId, String name, String email, double gpa, int age) {
-        this.studentId = studentId;
-        this.name = name;
-        this.email = email;
-        setGpa(gpa); 
-        setAge(age); 
+        super(studentId, name, email);
+        setGpa(gpa);
+        setAge(age);
     }
 
-
-   
     public Student(String studentId, String name, String email) {
-        this(studentId, name, email, 18); // يستدعي الجديد ويعطيه عمر افتراضي 18
+        this(studentId, name, email, 18);
     }
 
-    
     public Student(String studentId, String name, String email, double gpa) {
-        this(studentId, name, email, gpa, 18); // يستدعي الجديد ويعطيه عمر افتراضي 18
+        this(studentId, name, email, gpa, 18);
     }
-    
-    // Getters and Setters
+
+    @Override
+    public String getRole() {
+        return "Student";
+    }
+
+    // Getters and Setters delegating id/name/email to User
     public String getStudentId() {
-        return studentId;
+        return getId();
     }
-    
+
     public void setStudentId(String studentId) {
-        this.studentId = studentId;
+        setId(studentId);
     }
-    
-    public String getName() {
-        return name;
-    }
-    
-    public void setName(String name) {
-        this.name = name;
-    }
-    
-    public String getEmail() {
-        return email;
-    }
-    
-    public void setEmail(String email) {
-        this.email = email;
-    }
-    
+
     public double getGpa() {
         return gpa;
     }
-    
+
     public void setGpa(double gpa) {
         if (gpa >= 0.0 && gpa <= 4.0) {
             this.gpa = gpa;
@@ -81,6 +64,7 @@ public class Student {
             throw new IllegalArgumentException("GPA must be between 0.0 and 4.0");
         }
     }
+
     public int getAge() {
         return age;
     }
@@ -93,33 +77,85 @@ public class Student {
         }
     }
 
-
-
-
-    // Validate email format
-    public boolean isValidEmail() {
-        return email != null 
-                && email.contains("@") 
-                && email.contains(".") 
-                && email.endsWith("@school.edu");
+    public boolean enrollCourse(Course course) {
+        if (course == null) {
+            throw new IllegalArgumentException("Course cannot be null");
+        }
+        if (enrolledCourses.contains(course)) {
+            return false;
+        }
+        return enrolledCourses.add(course);
     }
-    
+
+    public boolean dropCourse(Course course) {
+        if (course == null) {
+            return false;
+        }
+        return enrolledCourses.remove(course);
+    }
+
+    public int getTotalCredits() {
+        int total = 0;
+        for (Course course : enrolledCourses) {
+            total += course.getCredits();
+        }
+        return total;
+    }
+
+    public List<Course> getEnrolledCourses() {
+        return Collections.unmodifiableList(enrolledCourses);
+    }
+
+    public double calculateGpa(Map<Course, String> grades) {
+        if (grades == null || grades.isEmpty()) {
+            this.gpa = 0.0;
+            return this.gpa;
+        }
+
+        double totalWeightedPoints = 0.0;
+        int totalCredits = 0;
+
+        for (Map.Entry<Course, String> entry : grades.entrySet()) {
+            Course course = entry.getKey();
+            String gradeStr = entry.getValue();
+
+            if (course == null || course.getCredits() <= 0 || gradeStr == null) {
+                continue;
+            }
+
+            Double gradePoints = mapGradeToPoints(gradeStr.trim().toUpperCase());
+            if (gradePoints == null) {
+                continue;
+            }
+
+            int credits = course.getCredits();
+            totalWeightedPoints += gradePoints * credits;
+            totalCredits += credits;
+        }
+
+        if (totalCredits == 0) {
+            this.gpa = 0.0;
+            return this.gpa;
+        }
+
+        this.gpa = totalWeightedPoints / totalCredits;
+        return this.gpa;
+    }
+
+    private Double mapGradeToPoints(String grade) {
+        return switch (grade) {
+            case "A" -> 4.0;
+            case "B" -> 3.0;
+            case "C" -> 2.0;
+            case "D" -> 1.0;
+            case "F" -> 0.0;
+            default -> null;
+        };
+    }
+
     @Override
     public String toString() {
-        return String.format("Student{id='%s', name='%s', email='%s', gpa=%.2f, age=%d}", 
-                studentId, name, email, gpa, age);
-    }
-    
-    @Override
-    public boolean equals(Object o) {
-        if (this == o) return true;
-        if (o == null || getClass() != o.getClass()) return false;
-        Student student = (Student) o;
-        return Objects.equals(studentId, student.studentId);
-    }
-    
-    @Override
-    public int hashCode() {
-        return Objects.hash(studentId);
+        return String.format("Student{id='%s', name='%s', email='%s', gpa=%.2f, age=%d}",
+                getId(), getName(), getEmail(), gpa, age);
     }
 }

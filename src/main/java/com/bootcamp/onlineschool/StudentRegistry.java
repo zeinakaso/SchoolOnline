@@ -15,12 +15,12 @@ import java.util.stream.Collectors;
 public class StudentRegistry {
     private List<Student> students;
     private Map<String, Student> studentMap;
-    
+
     public StudentRegistry() {
         this.students = new ArrayList<>();
         this.studentMap = new HashMap<>();
     }
-    
+
     /**
      * Add a student to the registry
      */
@@ -34,7 +34,7 @@ public class StudentRegistry {
         students.add(student);
         studentMap.put(student.getStudentId(), student);
     }
-    
+
     /**
      * Remove a student by ID
      */
@@ -46,14 +46,27 @@ public class StudentRegistry {
         }
         return false;
     }
-    
+
     /**
      * Find a student by ID
      */
     public Student findStudentById(String studentId) {
         return studentMap.get(studentId);
     }
-    
+
+    /**
+     * Find a student by email (case-insensitive)
+     */
+    public Student findStudentByEmail(String email) {
+        if (email == null) {
+            return null;
+        }
+        return students.stream()
+                .filter(s -> s.getEmail() != null && s.getEmail().equalsIgnoreCase(email))
+                .findFirst()
+                .orElse(null);
+    }
+
     /**
      * Find students by name (partial match)
      */
@@ -62,7 +75,49 @@ public class StudentRegistry {
                 .filter(s -> s.getName().toLowerCase().contains(name.toLowerCase()))
                 .collect(Collectors.toList());
     }
-    
+     /**
+     * Find students with GPA within [min, max] inclusive
+     */
+    public List<Student> findStudentsByGpaRange(double min, double max) {
+        if (min > max) {
+            return List.of();
+        }
+        return students.stream()
+                .filter(s -> s.getGpa() >= min && s.getGpa() <= max)
+                .collect(Collectors.toList());
+    }
+
+    /**
+     * Find students whose email matches the given domain (case-insensitive)
+     */
+    public List<Student> findStudentsByEmailDomain(String domain) {
+        if (domain == null || domain.trim().isEmpty()) {
+            return List.of();
+        }
+        String normalizedDomain = domain.trim().toLowerCase();
+        if (!normalizedDomain.startsWith("@")) {
+            normalizedDomain = "@" + normalizedDomain;
+        }
+        final String targetDomain = normalizedDomain;
+
+        return students.stream()
+                .filter(s -> s.getEmail() != null && s.getEmail().toLowerCase().endsWith(targetDomain))
+                .collect(Collectors.toList());
+    }
+
+
+
+
+
+
+
+
+
+
+
+
+
+
     /**
      * Get all students sorted by name
      */
@@ -71,7 +126,7 @@ public class StudentRegistry {
                 .sorted(Comparator.comparing(Student::getName))
                 .collect(Collectors.toList());
     }
-    
+
     /**
      * Get all students sorted by GPA (descending)
      */
@@ -80,7 +135,7 @@ public class StudentRegistry {
                 .sorted(Comparator.comparingDouble(Student::getGpa).reversed())
                 .collect(Collectors.toList());
     }
-    
+
     /**
      * Get students with GPA above threshold
      */
@@ -89,7 +144,7 @@ public class StudentRegistry {
                 .filter(s -> s.getGpa() >= threshold)
                 .collect(Collectors.toList());
     }
-    
+
     /**
      * Display all students
      */
@@ -100,14 +155,14 @@ public class StudentRegistry {
         }
         students.forEach(System.out::println);
     }
-    
+
     /**
      * Get total number of students
      */
     public int getStudentCount() {
         return students.size();
     }
-    
+
     /**
      * Get average GPA
      */
@@ -120,7 +175,7 @@ public class StudentRegistry {
                 .average()
                 .orElse(0.0);
     }
-    
+
     /**
      * Clear all students
      */
