@@ -75,7 +75,8 @@ public class StudentRegistry {
                 .filter(s -> s.getName().toLowerCase().contains(name.toLowerCase()))
                 .collect(Collectors.toList());
     }
-     /**
+
+    /**
      * Find students with GPA within [min, max] inclusive
      */
     public List<Student> findStudentsByGpaRange(double min, double max) {
@@ -105,18 +106,129 @@ public class StudentRegistry {
                 .collect(Collectors.toList());
     }
 
+    /**
+     * Returns all students sorted using the provided comparator.
+     *
+     * @param comparator custom comparator for sorting students
+     * @return sorted list of students
+     */
+    public List<Student> getAllStudentsSorted(Comparator<Student> comparator) {
+        if (comparator == null) {
+            return new ArrayList<>(students);
+        }
+        return students.stream()
+                .sorted(comparator)
+                .collect(Collectors.toList());
+    }
 
 
 
+    /**
+     * Returns GPA distribution counts across letter grade brackets ("A" through "F").
+     *
+     * @return map of grade bracket to student count
+     */
+    public Map<String, Integer> getGpaDistribution() {
+        Map<String, Integer> distribution = new LinkedHashMap<>();
+        distribution.put("A", 0);
+        distribution.put("B", 0);
+        distribution.put("C", 0);
+        distribution.put("D", 0);
+        distribution.put("F", 0);
 
+        if (students.isEmpty()) {
+            return distribution;
+        }
 
+        for (Student student : students) {
+            if (student == null) {
+                continue;
+            }
+            String bracket = mapGpaToBracket(student.getGpa());
+            distribution.computeIfPresent(bracket, (key, count) -> count + 1);
+        }
 
+        return distribution;
+    }
 
+    private String mapGpaToBracket(double gpa) {
+        if (gpa >= 3.7) {
+            return "A";
+        } else if (gpa >= 2.7) {
+            return "B";
+        } else if (gpa >= 1.7) {
+            return "C";
+        } else if (gpa >= 1.0) {
+            return "D";
+        } else {
+            return "F";
+        }
+    }
 
+    /**
+     * Returns top N students ordered by GPA descending, then name ascending on ties.
+     *
+     * @param n number of top students to return
+     * @return list of top students
+     */
+    public List<Student> getTopStudents(int n) {
+        if (n <= 0 || students.isEmpty()) {
+            return List.of();
+        }
 
+        Comparator<Student> byGpaDescThenNameAsc = Comparator
+                .comparingDouble(Student::getGpa).reversed()
+                .thenComparing(s -> s.getName() == null ? "" : s.getName(), String.CASE_INSENSITIVE_ORDER);
 
+        return students.stream()
+                .filter(s -> s != null)
+                .sorted(byGpaDescThenNameAsc)
+                .limit(n)
+                .collect(Collectors.toList());
+    }
 
+    /**
+     * Returns students whose GPA is at or above the given percentile threshold (0 to 100).
+     *
+     * @param percentile percentile value between 0 and 100 inclusive
+     * @return list of students at or above the percentile threshold
+     * @throws IllegalArgumentException if percentile is outside [0, 100]
+     */
+    public List<Student> getStudentsByGpaPercentile(double percentile) {
+        if (percentile < 0.0 || percentile > 100.0) {
+            throw new IllegalArgumentException("Percentile must be between 0 and 100");
+        }
+        if (students.isEmpty()) {
+            return List.of();
+        }
 
+        List<Double> sortedGpas = students.stream()
+                .filter(s -> s != null)
+                .map(Student::getGpa)
+                .sorted()
+                .collect(Collectors.toList());
+
+        if (sortedGpas.isEmpty()) {
+            return List.of();
+        }
+
+        double threshold;
+        if (percentile == 0.0) {
+            threshold = sortedGpas.get(0);
+        } else if (percentile == 100.0) {
+            threshold = sortedGpas.get(sortedGpas.size() - 1);
+        } else {
+            int index = (int) Math.ceil((percentile / 100.0) * sortedGpas.size()) - 1;
+            index = Math.max(0, Math.min(index, sortedGpas.size() - 1));
+            threshold = sortedGpas.get(index);
+        }
+
+        final double finalThreshold = threshold;
+        return students.stream()
+                .filter(s -> s != null && s.getGpa() >= finalThreshold)
+                .sorted(Comparator.comparingDouble(Student::getGpa).reversed())
+                .collect(Collectors.toList());
+    }
 
     /**
      * Get all students sorted by name
